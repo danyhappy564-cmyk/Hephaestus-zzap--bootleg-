@@ -1,54 +1,22 @@
-using System;
 using System.Globalization;
-using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace HephaestusClient
 {
-    /// <summary>
-    /// Finds the language the game is using and the Windows display language.
-    /// The game is read by reflection (no hard reference to Assembly-CSharp), so a game update that renames
-    /// these members only means "game language unknown" → Windows language, never a crash.
-    /// </summary>
+    /// <summary>Finds the language the game is using and the Windows display language.</summary>
     internal static class LanguageDetector
     {
-        private static bool _resolved;
-        private static FieldInfo _instanceField;
-        private static FieldInfo _appliedCultureField;
-
         /// <summary>
         /// Language the game has actually applied ("kr", "en", ...), or null while the game hasn't applied one yet.
-        /// Uses EFT.LocalizationManager._currentApplicationCulture: empty until the game applies the language from
-        /// its settings (the public Culture property is "en" by default even before that, so it can't be trusted).
-        /// Reads the static _instance field instead of the Instance property, which would create the manager early.
+        /// _currentApplicationCulture is empty until the game applies the language from its settings (the public Culture
+        /// property is "en" by default even before that, so it can't be trusted). Reads the static _instance field
+        /// instead of the Instance property, which would create the manager early.
         /// </summary>
         public static string GameCulture()
         {
             try
             {
-                if (!_resolved)
-                {
-                    _resolved = true;
-                    var type = Type.GetType("EFT.LocalizationManager, Assembly-CSharp", false);
-                    if (type != null)
-                    {
-                        _instanceField = type.GetField("_instance", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-                        _appliedCultureField = type.GetField("_currentApplicationCulture", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                    }
-                }
-
-                if (_instanceField == null || _appliedCultureField == null)
-                {
-                    return null;
-                }
-
-                var instance = _instanceField.GetValue(null);
-                if (instance == null)
-                {
-                    return null;
-                }
-
-                var culture = _appliedCultureField.GetValue(instance) as string;
+                var culture = EFT.LocalizationManager._instance?._currentApplicationCulture;
                 return string.IsNullOrEmpty(culture) ? null : culture;
             }
             catch

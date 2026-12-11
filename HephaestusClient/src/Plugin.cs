@@ -5,6 +5,9 @@ using System.Diagnostics;
 using System.Threading;
 using BepInEx;
 using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP;
+using Spt50.HephaestusClient;
+using SPTushonka.Common.Http;
 
 namespace HephaestusClient
 {
@@ -14,10 +17,11 @@ namespace HephaestusClient
     /// The server mod works without this plugin; this only adds the F12 menu.
     /// </summary>
     [BepInPlugin(Guid, "Hephaestus F12", Version)]
-    public class Plugin : BaseUnityPlugin
+    [BepInDependency("com.sptushonka.core")]
+    public class Plugin : BasePlugin
     {
         public const string Guid = "com.alexkarpen.hephaestus.f12";
-        public const string Version = "1.2.0";
+        public const string Version = "2.0.0";
 
         private const string SecLanguage = "0. Language";
         private const string SecPrices = "1. Trader prices";
@@ -60,7 +64,7 @@ namespace HephaestusClient
 
         private string L(string korean, string english) => Korean ? korean : english;
 
-        private void Awake()
+        public override void Load()
         {
             _language = Bind(SecLanguage, "Language", ClientLogic.LangAuto, 100,
                 new AcceptableValueList<string>(ClientLogic.LanguageValues));
@@ -83,7 +87,8 @@ namespace HephaestusClient
             _debugLog.SettingChanged += (s, e) => OnPriceSettingChanged();
 
             UpdateLanguage(force: true);
-            Logger.LogInfo($"Hephaestus F12 {Version} loaded (game language: {LanguageDetector.GameCulture() ?? "not set yet"}, Windows Korean: {LanguageDetector.WindowsKorean()})");
+            Log.LogInfo($"Hephaestus F12 {Version} loaded (game language: {LanguageDetector.GameCulture() ?? "not set yet"}, Windows Korean: {LanguageDetector.WindowsKorean()})");
+            PluginRunner.Start(this, update: Update);
         }
 
         private void Update()
@@ -97,7 +102,7 @@ namespace HephaestusClient
                 }
                 catch (Exception ex)
                 {
-                    Logger.LogWarning("main thread action failed: " + ex.Message);
+                    Log.LogWarning("main thread action failed: " + ex.Message);
                 }
             }
 
@@ -113,7 +118,7 @@ namespace HephaestusClient
             {
                 _fetchAttempts++;
                 _nextFetch = now + FetchRetrySeconds;
-                Send(ServerApi.GetRoute, "{}", isFetch: true);
+                Send(ClientLogic.GetRoute, "{}", isFetch: true);
             }
 
             if (_sendAt >= 0 && now >= _sendAt && _requestsInFlight == 0)
@@ -124,7 +129,7 @@ namespace HephaestusClient
                     Clamp(_discount.Value, 0, 100),
                     Clamp(_cost.Value, 1, MaxCost),
                     _debugLog.Value);
-                Send(ServerApi.SetRoute, body, isFetch: false);
+                Send(ClientLogic.SetRoute, body, isFetch: false);
             }
         }
 
@@ -146,7 +151,7 @@ namespace HephaestusClient
             {
                 try
                 {
-                    var json = ServerApi.Post(route, body);
+                    var json = RequestHandler.PostJson(route, body);
                     var response = ClientLogic.ParseResponse(json);
                     _mainThread.Enqueue(() => ApplyResponse(response, isFetch));
                 }
@@ -195,7 +200,7 @@ namespace HephaestusClient
             {
                 _lastMessageKo = response.MessageKo;
                 _lastMessageEn = response.MessageEn;
-                Logger.LogInfo("server: " + response.MessageEn);
+                Log.LogInfo("server: " + response.MessageEn);
             }
 
             ShowStatus();
@@ -204,10 +209,10 @@ namespace HephaestusClient
         private void ApplyFailure(string message, bool isFetch)
         {
             _lastMessageKo = (isFetch ? "서버에서 설정을 못 받았습니다: " : "서버에 저장하지 못했습니다: ") + message
-                             + " (서버 모드 Hephaestus가 4.1 버전인지 확인)";
+                             + " (서버 모드 Hephaestus가 설치됐는지 확인)";
             _lastMessageEn = (isFetch ? "Could not load settings from the server: " : "Could not save to the server: ") + message
-                             + " (check the Hephaestus server mod is the 4.1 version)";
-            Logger.LogWarning(_lastMessageEn);
+                             + " (check that the Hephaestus server mod is installed)";
+            Log.LogWarning(_lastMessageEn);
             ShowStatus();
         }
 
@@ -253,7 +258,7 @@ namespace HephaestusClient
             ShowStatus();
             if (changed)
             {
-                Logger.LogInfo("F12 language: " + (korean ? "Korean" : "English"));
+                Log.LogInfo("F12 language: " + (korean ? "Korean" : "English"));
             }
         }
 

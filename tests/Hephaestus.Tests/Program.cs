@@ -1,5 +1,5 @@
-// Test harness for the Hephaestus 4.1 port.
-// Runs the mod's own logic against real SPT 4.1.6 model types (no server needed).
+// Test harness for Hephaestus.
+// Runs the mod's own logic against real SPT model types (no server needed).
 // Usage: dotnet run --project tests/Hephaestus.Tests -- <path to Hephaestus mod folder>
 
 using System.Reflection;
@@ -201,7 +201,7 @@ Check(MongoId.IsValidMongoId(d.ToString()) && d.ToString().Length == 24, "derive
 Check(MongoId.IsValidMongoId(BuildAssortService.TraderIdString), "trader id is a valid MongoId");
 var oldIdOk = true;
 try { _ = new MongoId("hephaestus_alxk"); oldIdOk = true; } catch { oldIdOk = false; }
-Check(!oldIdOk, "old 3.7 id 'hephaestus_alxk' is rejected by 4.1 (reason for the new id)");
+Check(!oldIdOk, "old 3.7 id 'hephaestus_alxk' is rejected by the server (reason for the new id)");
 
 // ---------- 7. patch wiring ----------
 var target = typeof(TraderAssortHelper).GetMethod(nameof(TraderAssortHelper.GetAssort), BindingFlags.Public | BindingFlags.Instance);

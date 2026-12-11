@@ -1,8 +1,8 @@
-# End-to-end check against a local headless SPT 4.1 server (see README). Usage: python3 e2e.py <server output folder>
-"""End-to-end check of the Hephaestus mod against a local headless SPT 4.1 server (test only, 127.0.0.1)."""
+# End-to-end check against a local headless SPT server (see README). Usage: python3 e2e.py <server output folder>
+"""End-to-end check of the Hephaestus mod against a local headless SPT server (test only, 127.0.0.1)."""
 import json, ssl, sys, zlib, urllib.request, os
 
-HOST = "https://127.0.0.1:6969"
+HOST = os.environ.get("SPT_HOST", "https://127.0.0.1:6969")
 TRADER = "a18160fc82b4f2be55205c89"
 ROUBLES = "5449016a4bdc2d6f028b456f"
 EUROS = "569668774bdc2da2298b4568"
@@ -17,21 +17,34 @@ def check(ok, name, extra=""):
     if ok: passed += 1; print("PASS", name)
     else: failed += 1; print("FAIL", name, extra)
 
-def req(path, body=None, sid=None, plain=False, raw=False):
+# the server expects every POST body shuffled, except launcher and file routes
+def _entry(i): return ((1624453 * (0x65F6D + i)) + 1023920427) % 0x8ED7A18D
+
+
+def shuffle(payload):
+    f = bytearray(len(payload).to_bytes(4, "little") + payload); start = len(f) % 0xAAB
+    for o in range(len(f) - 1, 0, -1):
+        s = _entry(o + start) % o; f[o], f[s] = f[s], f[o]
+    return bytes(f)
+
+
+def deshuffle(data):
+    f = bytearray(data); start = len(f) % 0xAAB
+    for o in range(1, len(f)):
+        s = _entry(o + start) % o; f[o], f[s] = f[s], f[o]
+    return bytes(f[4:4 + int.from_bytes(f[:4], "little")])
+
+
+def req(path, body=None, sid=None, plain=False):
     data = json.dumps(body if body is not None else {}).encode()
-    headers = {"Content-Type": "application/json"}
-    if plain:
-        headers.update({"requestcompressed": "0", "responsecompressed": "0"})
-    else:
-        data = zlib.compress(data)
+    if not path.startswith(("/launcher", "/client/metadata", "/v2/shop", "/files")): data = shuffle(data)
+    headers = {"Content-Type": "application/json", "requestcompressed": "0", "responsecompressed": "0"}
     if sid: headers["Cookie"] = "PHPSESSID=" + sid
-    r = urllib.request.urlopen(urllib.request.Request(HOST + path, data=data, headers=headers, method="POST"), context=CTX, timeout=60)
-    content = r.read()
-    if raw: return r.status, r.headers.get("Content-Type"), content
-    if not plain:
-        try: content = zlib.decompress(content)
-        except zlib.error: pass
-    return json.loads(content.decode("utf-8"))
+    raw = urllib.request.urlopen(urllib.request.Request(HOST + path, data=data, headers=headers, method="POST"), context=CTX, timeout=60).read()
+    for step in (lambda b: b, zlib.decompress, deshuffle, lambda b: zlib.decompress(deshuffle(b))):
+        try: return json.loads(step(raw).decode("utf-8"))
+        except Exception: pass
+    raise ValueError(f"{path}: unreadable answer {raw[:80]!r}")
 
 def get(path, sid=None):
     headers = {}

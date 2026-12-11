@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <LangVersion>preview</LangVersion>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -12,7 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Hephaestus\Hephaestus.csproj" />
-    <PackageReference Include="SPTushonka.Server.Core" Version="4.1.6" />
-    <PackageReference Include="SPTushonka.Reflection" Version="4.1.6" />
+    <PackageReference Include="SPTushonka.Server.Core" Version="5.0.0-pre.*" />
+    <PackageReference Include="SPTushonka.Reflection" Version="5.0.0-pre.*" />
   </ItemGroup>
 </Project>
