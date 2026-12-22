@@ -28,6 +28,8 @@ Adds the trader "Hephaestus", who sells **your saved weapon presets as finished 
 
 **Current target: SPT 5.0**
 
+On SPT 4.1, use the [previous release (v1.2.0)](https://github.com/danyhappy564-cmyk/Hephaestus-zzap--bootleg-/releases/tag/v1.2.0). Its source is on the [`4.1` branch](https://github.com/danyhappy564-cmyk/Hephaestus-zzap--bootleg-/tree/refs/heads/4.1).
+
 Original: [alexkarpen/Hephaestus](https://github.com/alexkarpen/Hephaestus) (MIT). The F12 settings screen was added in this fork.
 
 ## How to use
